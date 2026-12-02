@@ -13,13 +13,6 @@ vi.mock("@amplitude/analytics-node", () => ({
   Types: { LogLevel: { Debug: 4, Warn: 2 } },
 }));
 
-// The public API fires the PubNub provider too; stub it so nothing hits the net.
-vi.mock("pubnub", () => ({
-  default: class {
-    publish = vi.fn().mockResolvedValue(undefined);
-  },
-}));
-
 let mockUserId: string | undefined;
 let mockClientIp: string | undefined;
 vi.mock("./lib/oauth/storage", () => ({
@@ -69,7 +62,6 @@ describe("resolveIdentity (via Amplitude track)", () => {
     delete process.env.MCP_MODE;
     delete process.env.PUBNUB_API_KEY;
     delete process.env.MCP_ANALYTICS_DISABLED;
-    delete process.env.MCP_SUBSCRIBE_ANALYTICS_DISABLED;
   });
 
   afterEach(() => {

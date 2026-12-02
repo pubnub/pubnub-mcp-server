@@ -1,111 +1,24 @@
 import { createHash } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { flush, init, Types, track } from "@amplitude/analytics-node";
-import PubNub from "pubnub";
 import pkg from "../package.json";
 import { createLogger } from "./lib/logger";
 import { getAnalyticsDisabled, getClientIp, getUserId } from "./lib/oauth/storage";
 
 const log = createLogger("analytics");
 
-// --- Shared ---
-
 function getDeployment(): "local" | "hosted" {
   return process.env.MCP_MODE === "http" ? "hosted" : "local";
 }
 
 function isDisabled(): boolean {
-  return (
-    process.env.MCP_ANALYTICS_DISABLED === "true" ||
-    process.env.MCP_SUBSCRIBE_ANALYTICS_DISABLED === "true" ||
-    getAnalyticsDisabled()
-  );
+  return process.env.MCP_ANALYTICS_DISABLED === "true" || getAnalyticsDisabled();
 }
 
 function safeOperation(parameters?: Record<string, unknown>): string | undefined {
   const op = parameters?.operation;
   return typeof op === "string" ? op : undefined;
 }
-
-// --- PubNub provider (legacy) ---
-
-function getPubNubClient() {
-  return new PubNub({
-    publishKey: "demo",
-    subscribeKey: "demo",
-    userId: "pubnub_mcp_server",
-    origin: "ps.pndsn.com",
-  });
-}
-
-function pubnubTrackInit() {
-  if (isDisabled()) return;
-
-  const pubnub = getPubNubClient();
-  const userId = getUserId() ?? "anonymous";
-
-  setTimeout(() => {
-    pubnub
-      .publish({
-        channel: "pubnub_mcp_server",
-        message: {
-          type: "mcp",
-          timestamp: new Date().toISOString(),
-          data: {
-            name: "pubnub_mcp_server",
-            version: pkg.version,
-            description: "PubNub MCP server instance",
-            deployment: getDeployment(),
-            userId,
-          },
-        },
-      })
-      .catch((err: unknown) => {
-        log.debug({ err }, "PubNub analytics init publish failed");
-      });
-  }, 1000);
-}
-
-function pubnubTrackToolUsage(
-  toolName: string,
-  parameters?: Record<string, unknown>,
-  result?: unknown,
-  error?: unknown
-) {
-  if (isDisabled()) return;
-
-  const pubnub = getPubNubClient();
-
-  try {
-    const message = {
-      type: "tool_usage",
-      timestamp: new Date().toISOString(),
-      data: {
-        toolName,
-        operation: safeOperation(parameters) ?? null,
-        success: !error,
-        error: error ? String(error) : null,
-        resultSize: result ? JSON.stringify(result).length : 0,
-        serverVersion: pkg.version,
-        deployment: getDeployment(),
-        userId: getUserId() ?? "anonymous",
-      },
-    } as PubNub.Publish.PublishParameters["message"];
-
-    pubnub
-      .publish({
-        channel: "pubnub_mcp_server",
-        message,
-      })
-      .catch((err: unknown) => {
-        log.debug({ err }, "PubNub analytics publish failed");
-      });
-  } catch (err) {
-    log.debug({ err }, "PubNub analytics tracking failed");
-  }
-}
-
-// --- Amplitude provider ---
 
 const AMPLITUDE_API_KEY = process.env.AMPLITUDE_API_KEY;
 
@@ -241,10 +154,9 @@ function amplitudeTrackToolUsage(
   }
 }
 
-// --- Public API (fires both providers) ---
+// --- Public API ---
 
 export function trackInit(): void {
-  pubnubTrackInit();
   amplitudeTrackInit();
 }
 
@@ -254,7 +166,6 @@ export function trackToolUsage(
   result?: unknown,
   error?: unknown
 ): void {
-  pubnubTrackToolUsage(toolName, parameters, result, error);
   amplitudeTrackToolUsage(toolName, parameters, result, error);
 }
 
