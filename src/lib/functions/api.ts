@@ -1,5 +1,6 @@
 import { createLogger } from "../logger";
 import { getOAuthToken } from "../oauth";
+import { pathSegment } from "../utils";
 import { KV_TYPE_PATH } from "./types.js";
 
 const log = createLogger("functions:api");
@@ -95,87 +96,108 @@ async function faasRequest(
   return handleResponse(path, response);
 }
 
+function kvKey(key: string): string {
+  return pathSegment(key, "key", { allowReserved: true });
+}
+
 // ─── Packages (account-scoped) ───────────────────────────────────────────────
 
 export function listPackages(query?: Query): Promise<unknown> {
   return faasRequest("GET", "packages", { query });
 }
 
-export function getPackage(id: string): Promise<unknown> {
-  return faasRequest("GET", `packages/${id}`);
+export async function getPackage(id: string): Promise<unknown> {
+  return faasRequest("GET", `packages/${pathSegment(id)}`);
 }
 
 export function createPackage(data: Record<string, unknown>): Promise<unknown> {
   return faasRequest("POST", "packages", { body: data });
 }
 
-export function updatePackage(id: string, data: Record<string, unknown>): Promise<unknown> {
-  return faasRequest("PUT", `packages/${id}`, { body: data });
+export async function updatePackage(id: string, data: Record<string, unknown>): Promise<unknown> {
+  return faasRequest("PUT", `packages/${pathSegment(id)}`, { body: data });
 }
 
-export function deletePackage(id: string): Promise<unknown> {
-  return faasRequest("DELETE", `packages/${id}`);
+export async function deletePackage(id: string): Promise<unknown> {
+  return faasRequest("DELETE", `packages/${pathSegment(id)}`);
 }
 
-export function listPackageRevisions(packageId: string, query?: Query): Promise<unknown> {
-  return faasRequest("GET", `packages/${packageId}/package-revisions`, { query });
+export async function listPackageRevisions(packageId: string, query?: Query): Promise<unknown> {
+  return faasRequest("GET", `packages/${pathSegment(packageId, "package id")}/package-revisions`, {
+    query,
+  });
 }
 
 // ─── Revisions (account-scoped) ──────────────────────────────────────────────
 
-export function getRevision(id: string): Promise<unknown> {
-  return faasRequest("GET", `package-revisions/${id}`);
+export async function getRevision(id: string): Promise<unknown> {
+  return faasRequest("GET", `package-revisions/${pathSegment(id)}`);
 }
 
 export function createRevision(data: Record<string, unknown>): Promise<unknown> {
   return faasRequest("POST", "package-revisions", { body: data });
 }
 
-export function updateRevision(id: string, data: Record<string, unknown>): Promise<unknown> {
-  return faasRequest("PUT", `package-revisions/${id}`, { body: data });
+export async function updateRevision(id: string, data: Record<string, unknown>): Promise<unknown> {
+  return faasRequest("PUT", `package-revisions/${pathSegment(id)}`, { body: data });
 }
 
-export function deleteRevision(id: string): Promise<unknown> {
-  return faasRequest("DELETE", `package-revisions/${id}`);
+export async function deleteRevision(id: string): Promise<unknown> {
+  return faasRequest("DELETE", `package-revisions/${pathSegment(id)}`);
 }
 
-export function listRevisionFunctions(revisionId: string, query?: Query): Promise<unknown> {
-  return faasRequest("GET", `package-revisions/${revisionId}/functions`, { query });
+export async function listRevisionFunctions(revisionId: string, query?: Query): Promise<unknown> {
+  return faasRequest(
+    "GET",
+    `package-revisions/${pathSegment(revisionId, "revision id")}/functions`,
+    { query }
+  );
 }
 
-export function listRevisionDeployments(revisionId: string, query?: Query): Promise<unknown> {
-  return faasRequest("GET", `package-revisions/${revisionId}/package-deployments`, { query });
+export async function listRevisionDeployments(revisionId: string, query?: Query): Promise<unknown> {
+  return faasRequest(
+    "GET",
+    `package-revisions/${pathSegment(revisionId, "revision id")}/package-deployments`,
+    { query }
+  );
 }
 
 // ─── Test inputs (account-scoped, under function-revisions) ───────────────────
 
-export function listTestInputs(functionRevisionId: string, query?: Query): Promise<unknown> {
-  return faasRequest("GET", `function-revisions/${functionRevisionId}/test-inputs`, { query });
+function testInputsPath(functionRevisionId: string): string {
+  return `function-revisions/${pathSegment(functionRevisionId, "function_revision_id")}/test-inputs`;
 }
 
-export function createTestInput(
+export async function listTestInputs(functionRevisionId: string, query?: Query): Promise<unknown> {
+  return faasRequest("GET", testInputsPath(functionRevisionId), { query });
+}
+
+export async function createTestInput(
   functionRevisionId: string,
   data: Record<string, unknown>
 ): Promise<unknown> {
-  return faasRequest("POST", `function-revisions/${functionRevisionId}/test-inputs`, {
-    body: data,
-  });
+  return faasRequest("POST", testInputsPath(functionRevisionId), { body: data });
 }
 
-export function updateTestInput(
+export async function updateTestInput(
   functionRevisionId: string,
   testInputId: string,
   data: Record<string, unknown>
 ): Promise<unknown> {
-  return faasRequest("PUT", `function-revisions/${functionRevisionId}/test-inputs/${testInputId}`, {
-    body: data,
-  });
+  return faasRequest(
+    "PUT",
+    `${testInputsPath(functionRevisionId)}/${pathSegment(testInputId, "test_input_id")}`,
+    { body: data }
+  );
 }
 
-export function deleteTestInput(functionRevisionId: string, testInputId: string): Promise<unknown> {
+export async function deleteTestInput(
+  functionRevisionId: string,
+  testInputId: string
+): Promise<unknown> {
   return faasRequest(
     "DELETE",
-    `function-revisions/${functionRevisionId}/test-inputs/${testInputId}`
+    `${testInputsPath(functionRevisionId)}/${pathSegment(testInputId, "test_input_id")}`
   );
 }
 
@@ -188,32 +210,34 @@ export function createDeployment(data: Record<string, unknown>): Promise<unknown
   return faasRequest("POST", "package-deployments", { body: data });
 }
 
-export function getDeployment(id: string): Promise<unknown> {
-  return faasRequest("GET", `package-deployments/${id}`);
+export async function getDeployment(id: string): Promise<unknown> {
+  return faasRequest("GET", `package-deployments/${pathSegment(id)}`);
 }
 
-export function deleteDeployment(id: string): Promise<unknown> {
-  return faasRequest("DELETE", `package-deployments/${id}`);
+export async function deleteDeployment(id: string): Promise<unknown> {
+  return faasRequest("DELETE", `package-deployments/${pathSegment(id)}`);
 }
 
 // Start = create the function-deployments under a package-deployment.
-export function startDeployment(id: string): Promise<unknown> {
-  return faasRequest("POST", `package-deployments/${id}/function-deployments`);
+export async function startDeployment(id: string): Promise<unknown> {
+  return faasRequest("POST", `package-deployments/${pathSegment(id)}/function-deployments`);
 }
 
 // Stop = delete the function-deployments under a package-deployment.
-export function stopDeployment(id: string, force?: boolean): Promise<unknown> {
-  return faasRequest("DELETE", `package-deployments/${id}/function-deployments`, {
+export async function stopDeployment(id: string, force?: boolean): Promise<unknown> {
+  return faasRequest("DELETE", `package-deployments/${pathSegment(id)}/function-deployments`, {
     query: force === undefined ? undefined : { force },
   });
 }
 
 // Rolling update = swap the running function-deployments to a new package deployment.
-export function rollingUpdateDeployment(
+export async function rollingUpdateDeployment(
   id: string,
   data: Record<string, unknown>
 ): Promise<unknown> {
-  return faasRequest("PUT", `package-deployments/${id}/function-deployments`, { body: data });
+  return faasRequest("PUT", `package-deployments/${pathSegment(id)}/function-deployments`, {
+    body: data,
+  });
 }
 
 export function getIntersectedDeployments(
@@ -237,40 +261,48 @@ export function listKvEntries(kvType: string, subkey: string, query?: Query): Pr
   return faasRequest("GET", `kv/${KV_TYPE_PATH[kvType]}`, { query: { ...query, subkey } });
 }
 
-export function getKvEntry(kvType: string, key: string, subkey: string): Promise<unknown> {
-  return faasRequest("GET", `kv/${KV_TYPE_PATH[kvType]}/${encodeURIComponent(key)}`, {
+export async function getKvEntry(kvType: string, key: string, subkey: string): Promise<unknown> {
+  return faasRequest("GET", `kv/${KV_TYPE_PATH[kvType]}/${kvKey(key)}`, {
     query: { subkey },
   });
 }
 
-export function setKvEntry(
+export async function setKvEntry(
   kvType: string,
   key: string,
   value: unknown,
   subkey: string,
   ttlSeconds?: number
 ): Promise<unknown> {
-  return faasRequest("PUT", `kv/${KV_TYPE_PATH[kvType]}/${encodeURIComponent(key)}`, {
+  return faasRequest("PUT", `kv/${KV_TYPE_PATH[kvType]}/${kvKey(key)}`, {
     query: { subkey },
     body: { value, ttlSeconds },
   });
 }
 
-export function deleteKvEntry(kvType: string, key: string, subkey: string): Promise<unknown> {
-  return faasRequest("DELETE", `kv/${KV_TYPE_PATH[kvType]}/${encodeURIComponent(key)}`, {
+export async function deleteKvEntry(kvType: string, key: string, subkey: string): Promise<unknown> {
+  return faasRequest("DELETE", `kv/${KV_TYPE_PATH[kvType]}/${kvKey(key)}`, {
     query: { subkey },
   });
 }
 
-export function incrementCounter(key: string, subkey: string, amount?: number): Promise<unknown> {
-  return faasRequest("POST", `kv/counters/${encodeURIComponent(key)}/increment`, {
+export async function incrementCounter(
+  key: string,
+  subkey: string,
+  amount?: number
+): Promise<unknown> {
+  return faasRequest("POST", `kv/counters/${kvKey(key)}/increment`, {
     query: { subkey },
     body: { value: amount ?? 1 },
   });
 }
 
-export function decrementCounter(key: string, subkey: string, amount?: number): Promise<unknown> {
-  return faasRequest("POST", `kv/counters/${encodeURIComponent(key)}/decrement`, {
+export async function decrementCounter(
+  key: string,
+  subkey: string,
+  amount?: number
+): Promise<unknown> {
+  return faasRequest("POST", `kv/counters/${kvKey(key)}/decrement`, {
     query: { subkey },
     body: { value: amount ?? 1 },
   });
@@ -282,15 +314,15 @@ export function listSecrets(subkey: string, query?: Query): Promise<unknown> {
   return faasRequest("GET", "kv/secrets", { query: { ...query, subkey } });
 }
 
-export function setSecret(key: string, value: unknown, subkey: string): Promise<unknown> {
-  return faasRequest("PUT", `kv/secrets/${encodeURIComponent(key)}`, {
+export async function setSecret(key: string, value: unknown, subkey: string): Promise<unknown> {
+  return faasRequest("PUT", `kv/secrets/${kvKey(key)}`, {
     query: { subkey },
     body: { value },
   });
 }
 
-export function deleteSecret(key: string, subkey: string): Promise<unknown> {
-  return faasRequest("DELETE", `kv/secrets/${encodeURIComponent(key)}`, { query: { subkey } });
+export async function deleteSecret(key: string, subkey: string): Promise<unknown> {
+  return faasRequest("DELETE", `kv/secrets/${kvKey(key)}`, { query: { subkey } });
 }
 
 // ─── Scheduled events (account/token-scoped, no keyset parameter) ─────────────
@@ -299,20 +331,23 @@ export function listScheduledEvents(query?: Query): Promise<unknown> {
   return faasRequest("GET", "scheduled/events", { query });
 }
 
-export function getScheduledEvent(id: string): Promise<unknown> {
-  return faasRequest("GET", `scheduled/events/${id}`);
+export async function getScheduledEvent(id: string): Promise<unknown> {
+  return faasRequest("GET", `scheduled/events/${pathSegment(id)}`);
 }
 
 export function createScheduledEvent(data: Record<string, unknown>): Promise<unknown> {
   return faasRequest("POST", "scheduled/events", { body: data });
 }
 
-export function updateScheduledEvent(id: string, data: Record<string, unknown>): Promise<unknown> {
-  return faasRequest("PUT", `scheduled/events/${id}`, { body: data });
+export async function updateScheduledEvent(
+  id: string,
+  data: Record<string, unknown>
+): Promise<unknown> {
+  return faasRequest("PUT", `scheduled/events/${pathSegment(id)}`, { body: data });
 }
 
-export function deleteScheduledEvent(id: string): Promise<unknown> {
-  return faasRequest("DELETE", `scheduled/events/${id}`);
+export async function deleteScheduledEvent(id: string): Promise<unknown> {
+  return faasRequest("DELETE", `scheduled/events/${pathSegment(id)}`);
 }
 
 // ─── Catalog / blueprints (account-scoped) ────────────────────────────────────
@@ -321,26 +356,28 @@ export function listPackageBlueprints(query?: Query): Promise<unknown> {
   return faasRequest("GET", "package-blueprints", { query });
 }
 
-export function getPackageBlueprint(id: string): Promise<unknown> {
-  return faasRequest("GET", `package-blueprints/${id}`);
+export async function getPackageBlueprint(id: string): Promise<unknown> {
+  return faasRequest("GET", `package-blueprints/${pathSegment(id)}`);
 }
 
-export function listFunctionBlueprints(
+export async function listFunctionBlueprints(
   packageBlueprintId: string,
   query?: Query
 ): Promise<unknown> {
-  return faasRequest("GET", `package-blueprints/${packageBlueprintId}/function-blueprints`, {
-    query,
-  });
+  return faasRequest(
+    "GET",
+    `package-blueprints/${pathSegment(packageBlueprintId, "package blueprint id")}/function-blueprints`,
+    { query }
+  );
 }
 
-export function listBlueprintParameters(
+export async function listBlueprintParameters(
   functionBlueprintId: string,
   query?: Query
 ): Promise<unknown> {
   return faasRequest(
     "GET",
-    `function-blueprints/${functionBlueprintId}/function-blueprint-params`,
+    `function-blueprints/${pathSegment(functionBlueprintId, "function blueprint id")}/function-blueprint-params`,
     { query }
   );
 }
@@ -349,15 +386,19 @@ export function listAllBlueprintParameters(query?: Query): Promise<unknown> {
   return faasRequest("GET", "function-blueprint-params", { query });
 }
 
-export function getBlueprintParameter(id: string): Promise<unknown> {
-  return faasRequest("GET", `function-blueprint-params/${id}`);
+export async function getBlueprintParameter(id: string): Promise<unknown> {
+  return faasRequest("GET", `function-blueprint-params/${pathSegment(id)}`);
 }
 
-export function importPackageFromBlueprint(
+export async function importPackageFromBlueprint(
   packageBlueprintId: string,
   data: Record<string, unknown>
 ): Promise<unknown> {
-  return faasRequest("POST", `package-blueprints/${packageBlueprintId}/packages`, { body: data });
+  return faasRequest(
+    "POST",
+    `package-blueprints/${pathSegment(packageBlueprintId, "package blueprint id")}/packages`,
+    { body: data }
+  );
 }
 
 // ─── Limits (account-scoped) ──────────────────────────────────────────────────

@@ -6,6 +6,10 @@ import { getOAuthToken } from "../oauth";
 import {
   createPackage,
   deleteDeployment,
+  deleteKvEntry,
+  deletePackage,
+  deleteSecret,
+  deleteTestInput,
   getIntersectedDeployments,
   getKvEntry,
   getPackage,
@@ -266,6 +270,52 @@ describe("Functions API", () => {
       await expect(getPackage("missing")).rejects.toThrow(
         'HTTP 404: {"errors":[{"code":"FAAS-1004","message":"Package not found"}]}'
       );
+    });
+  });
+
+  // ─── Path traversal ──────────────────────────────────────────────────────────
+
+  describe("path traversal", () => {
+    const traversalIds = [
+      "../../apps/VICTIM_APP_ID",
+      "%2e%2e/%2e%2e/apps/VICTIM_APP_ID",
+      "..\\..\\apps\\VICTIM_APP_ID",
+    ];
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each(traversalIds)("refuses id %j without sending a request", async id => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await expect(getPackage(id)).rejects.toThrow(/Invalid id/);
+      await expect(deletePackage(id)).rejects.toThrow(/Invalid id/);
+      await expect(deleteDeployment(id)).rejects.toThrow(/Invalid id/);
+      await expect(deleteTestInput(id, "ti-1")).rejects.toThrow(/Invalid function_revision_id/);
+      await expect(deleteTestInput("fr-1", id)).rejects.toThrow(/Invalid test_input_id/);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it.each(["..", "."])("refuses KV and secret key %j without sending a request", async key => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await expect(getKvEntry("string", key, "sub-c-test")).rejects.toThrow(/Invalid key/);
+      await expect(deleteKvEntry("json", key, "sub-c-test")).rejects.toThrow(/Invalid key/);
+      await expect(deleteSecret(key, "sub-c-test")).rejects.toThrow(/Invalid key/);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("encodes traversal characters inside a KV key so the request stays on the KV path", async () => {
+      const captured = captureAdminRoute("delete", "/v2/faas/kv/strings/:key", () =>
+        HttpResponse.json({ ok: true })
+      );
+
+      await deleteKvEntry("string", "../../packages/pkg-1", "sub-c-test");
+
+      expect(new URL(captured.url).pathname).toBe("/v2/faas/kv/strings/..%2F..%2Fpackages%2Fpkg-1");
     });
   });
 });

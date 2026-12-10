@@ -9,7 +9,6 @@ import type {
 export type PubNubConfig = {
   publishKey: string;
   subscribeKey: string;
-  secretKey?: string;
   authKey?: string;
 };
 

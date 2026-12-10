@@ -152,24 +152,15 @@ export const ManageIlluminateSchema = z.object({
         "Obtain via manage_keysets with operation list."
     ),
 
-  secret_key: z
-    .string()
-    .optional()
-    .describe(
-      "PubNub secret key (sec-c-...). Optional for publish-fake-data. " +
-        "Use this when the keyset has Access Manager enabled — initializing the SDK " +
-        "with the secret key grants the publisher root permissions and bypasses 403 errors. " +
-        "Never expose secret keys to client devices."
-    ),
-
   auth_key: z
     .string()
     .optional()
     .describe(
       "PubNub Access Manager v3 grant token (authKey). Optional for publish-fake-data. " +
-        "Use this when the keyset has Access Manager enabled and you have a token " +
-        "issued via grantToken() that allows publishing on the test channels. " +
-        "Prefer secret_key for backend test harnesses unless you specifically need a scoped grant."
+        "Required when the keyset has Access Manager enabled: use a short-lived token, " +
+        "issued via grantToken() on the user's own server, that only allows publishing on the " +
+        "test channels. Alternatively, run publish-fake-data against a testing keyset with " +
+        "Access Manager disabled. Never ask the user for the keyset's secret key."
     ),
 
   bo_id: z

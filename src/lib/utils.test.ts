@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createResponse, parseError } from "./utils";
+import { createResponse, parseError, pathSegment } from "./utils";
 
 describe("Utils", () => {
   describe("createResponse", () => {
@@ -123,6 +123,59 @@ describe("Utils", () => {
       expect(parsed).toEqual({
         message: "",
         name: "Error",
+      });
+    });
+  });
+
+  describe("pathSegment", () => {
+    it.each([
+      "../x",
+      "..",
+      ".",
+      "",
+      "%2e%2e",
+      "%2E%2E",
+      "..%2f",
+      "a\\b",
+      "..\\..\\v2\\apps\\1",
+      "a/b",
+      "../../../v2/apps/VICTIM_APP_ID",
+      "a?b",
+      "a#b",
+    ])("rejects unsafe id %j", value => {
+      expect(() => pathSegment(value)).toThrow(/Invalid id/);
+    });
+
+    it("uses the given name in the error message", () => {
+      expect(() => pathSegment("../x", "bo_id")).toThrow(/Invalid bo_id/);
+    });
+
+    it("rejects non-string values", () => {
+      expect(() => pathSegment(undefined as unknown as string)).toThrow(/Invalid id/);
+    });
+
+    it.each(["3f2b8c1e-6d4a-4f5b-9a7c-1e2d3c4b5a69", "35535328", "bo-abc-123"])(
+      "returns safe id %j unchanged",
+      value => {
+        expect(pathSegment(value)).toBe(value);
+      }
+    );
+
+    describe("with allowReserved", () => {
+      it("encodes reserved characters", () => {
+        expect(pathSegment("a/b", "key", { allowReserved: true })).toBe("a%2Fb");
+        expect(pathSegment("50%", "key", { allowReserved: true })).toBe("50%25");
+        expect(pathSegment("%2e%2e", "key", { allowReserved: true })).toBe("%252e%252e");
+        expect(pathSegment("a\\b", "key", { allowReserved: true })).toBe("a%5Cb");
+      });
+
+      it.each(["..", ".", ""])("still rejects %j", value => {
+        expect(() => pathSegment(value, "key", { allowReserved: true })).toThrow(/Invalid key/);
+      });
+
+      it("accepts keys that merely contain dots", () => {
+        expect(pathSegment("...", "key", { allowReserved: true })).toBe("...");
+        expect(pathSegment("user.v1", "key", { allowReserved: true })).toBe("user.v1");
       });
     });
   });

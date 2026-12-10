@@ -142,4 +142,29 @@ describe("Illuminate API", () => {
       );
     });
   });
+
+  describe("path traversal", () => {
+    const traversalIds = [
+      "../../../v2/apps/VICTIM_APP_ID",
+      "%2e%2e/%2e%2e/%2e%2e/v2/apps/VICTIM_APP_ID",
+      "..\\..\\..\\v2\\apps\\VICTIM_APP_ID",
+    ];
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each(traversalIds)("refuses id %j without sending a request", async id => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await expect(getResource("decision", id)).rejects.toThrow(/Invalid id/);
+      await expect(deleteResource("decision", id)).rejects.toThrow(/Invalid id/);
+      await expect(updateResource("decision", id, {})).rejects.toThrow(/Invalid id/);
+      await expect(getQueryFields(id)).rejects.toThrow(/Invalid query id/);
+      await expect(executeSavedQuery(id)).rejects.toThrow(/Invalid query id/);
+      await expect(getActionLog(id)).rejects.toThrow(/Invalid decision id/);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
 });
