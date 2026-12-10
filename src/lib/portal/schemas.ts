@@ -35,25 +35,13 @@ export const MessageStorageRetention = z
     z.literal(0),
   ])
   .describe(
-    [
-      "Retention for messages stored in history (in days).",
-      "Allowed values by billing type:",
-      "Free: 1, 7;",
-      "Starter: 30, 90, 180;",
-      "Pro: 365, 0 (unlimited).",
-    ].join(" ")
+    "Message history retention in days (0 means unlimited). Available values depend on the account plan."
   );
 
 export const FilesRetention = z
   .union([z.literal(1), z.literal(7), z.literal(30), z.literal(0)])
   .describe(
-    [
-      "Retention for Files storage (in days).",
-      "Allowed values by billing type:",
-      "Free: 1, 7;",
-      "Starter: 30;",
-      "Pro: 0 (unlimited).",
-    ].join(" ")
+    "File storage retention in days (0 means unlimited). Available values depend on the account plan."
   );
 
 const MessagePersistenceConfigSchema = z
@@ -64,7 +52,7 @@ const MessagePersistenceConfigSchema = z
         "Enable or disable message persistence. Allows storing and retrieving historical messages."
       ),
     retention: MessageStorageRetention.optional().describe(
-      "Number of days to retain messages. Required when enabled=true."
+      "Message history retention in days (0 means unlimited). Choose a value available on the account plan. Required when enabled=true."
     ),
     includePresenceEvents: z
       .boolean()
@@ -143,7 +131,7 @@ const FilesConfigSchema = z
       "Region for file storage. Required when enabled=true. Cannot be changed once set."
     ),
     retention: FilesRetention.optional().describe(
-      "Number of days to retain files. Required when enabled=true."
+      "File storage retention in days (0 means unlimited). Choose a value available on the account plan. Required when enabled=true."
     ),
   })
   .refine(data => !data.enabled || data.region !== undefined, {
