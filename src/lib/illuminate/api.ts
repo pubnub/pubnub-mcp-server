@@ -1,5 +1,6 @@
 import { createLogger } from "../logger";
 import { getOAuthToken } from "../oauth";
+import { pathSegment } from "../utils";
 import { RESOURCE_PATH } from "./types.js";
 
 const log = createLogger("illuminate:api");
@@ -70,7 +71,7 @@ export async function listResources(resource: string): Promise<unknown> {
 }
 
 export async function getResource(resource: string, id: string): Promise<unknown> {
-  const path = `${RESOURCE_PATH[resource]}/${id}`;
+  const path = `${RESOURCE_PATH[resource]}/${pathSegment(id)}`;
   log.debug({ method: "GET", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "GET",
@@ -98,7 +99,7 @@ export async function updateResource(
   id: string,
   data: Record<string, unknown>
 ): Promise<unknown> {
-  const path = `${RESOURCE_PATH[resource]}/${id}`;
+  const path = `${RESOURCE_PATH[resource]}/${pathSegment(id)}`;
   log.debug({ method: "PUT", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "PUT",
@@ -109,7 +110,7 @@ export async function updateResource(
 }
 
 export async function deleteResource(resource: string, id: string): Promise<unknown> {
-  const path = `${RESOURCE_PATH[resource]}/${id}`;
+  const path = `${RESOURCE_PATH[resource]}/${pathSegment(id)}`;
   log.debug({ method: "DELETE", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "DELETE",
@@ -119,7 +120,7 @@ export async function deleteResource(resource: string, id: string): Promise<unkn
 }
 
 export async function getQueryFields(queryId: string): Promise<unknown> {
-  const path = `queries/${queryId}/fields`;
+  const path = `queries/${pathSegment(queryId, "query id")}/fields`;
   log.debug({ method: "GET", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "GET",
@@ -140,7 +141,7 @@ export async function executeAdHocQuery(pipeline: Record<string, unknown>): Prom
 }
 
 export async function executeSavedQuery(queryId: string): Promise<unknown> {
-  const path = `queries/${queryId}/execute`;
+  const path = `queries/${pathSegment(queryId, "query id")}/execute`;
   log.debug({ method: "POST", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "POST",
@@ -150,7 +151,7 @@ export async function executeSavedQuery(queryId: string): Promise<unknown> {
 }
 
 export async function getActionLog(decisionId: string): Promise<unknown> {
-  const path = `decisions/${decisionId}/action-log`;
+  const path = `decisions/${pathSegment(decisionId, "decision id")}/action-log`;
   log.debug({ method: "GET", path }, "Illuminate API request");
   const response = await fetch(`${getBaseUrl()}/${path}`, {
     method: "GET",

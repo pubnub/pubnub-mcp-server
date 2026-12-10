@@ -1,5 +1,6 @@
 import { createLogger } from "../logger";
 import { getOAuthToken } from "../oauth";
+import { pathSegment } from "../utils";
 import type {
   ApiApp,
   ApiCreateKeysetRequest,
@@ -137,7 +138,7 @@ export async function createApp(name: string): Promise<{ id: string }> {
 }
 
 export async function updateApp(id: string, name: string): Promise<void> {
-  await makeRequest<ApiApp>(`/v2/apps/${id}`, {
+  await makeRequest<ApiApp>(`/v2/apps/${pathSegment(id, "app id")}`, {
     method: "PATCH",
     body: JSON.stringify({ name }),
   });
@@ -148,9 +149,10 @@ export interface KeysetWithConfig extends Omit<Keyset, "name"> {
 }
 
 export async function getKeyset(id: string): Promise<KeysetWithConfig> {
+  const keysetId = pathSegment(id, "keyset id");
   const [data, config] = await Promise.all([
-    makeRequest<ApiKeyset>(`/v2/keysets/${id}`, { method: "GET" }),
-    makeRequest<KeysetConfigResponse>(`/v2/keysets/${id}/config`, { method: "GET" }),
+    makeRequest<ApiKeyset>(`/v2/keysets/${keysetId}`, { method: "GET" }),
+    makeRequest<KeysetConfigResponse>(`/v2/keysets/${keysetId}/config`, { method: "GET" }),
   ]);
   return {
     id: data.id,
@@ -224,7 +226,7 @@ export async function createKeyset(request: CreateKeysetRequest): Promise<Create
 }
 
 export async function updateKeysetConfig(id: string, config: KeysetConfig): Promise<void> {
-  await makeRequest<KeysetConfigResponse>(`/v2/keysets/${id}/config`, {
+  await makeRequest<KeysetConfigResponse>(`/v2/keysets/${pathSegment(id, "keyset id")}/config`, {
     method: "PATCH",
     body: JSON.stringify(config),
   });

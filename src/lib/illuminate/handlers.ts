@@ -771,25 +771,24 @@ async function handleExecuteAdhoc(args: ManageIlluminateSchemaType) {
 
 function describePublishError(err: unknown, channel: string): string {
   // PubNub SDK errors come in a few shapes — look for Access Manager 403 specifically.
+  // The service label alone is not enough: invalid-key 400s are also labelled "Access Manager".
   const e = err as Record<string, unknown> | undefined;
   const status = e?.status as Record<string, unknown> | number | undefined;
   const errorData = (typeof status === "object" ? status?.errorData : undefined) as
     | Record<string, unknown>
     | undefined;
   const candidate = errorData ?? e ?? {};
-  const service = (candidate as Record<string, unknown>).service;
   const httpStatus =
     (candidate as Record<string, unknown>).status ?? (typeof status === "number" ? status : null);
 
-  if (service === "Access Manager" || httpStatus === 403) {
+  if (httpStatus === 403) {
     return (
       `PubNub Access Manager rejected the publish on channel "${channel}" with HTTP 403. ` +
       "This keyset has Access Manager enabled. To allow publish-fake-data to work, do ONE of: " +
-      "(1) pass the keyset's secret_key argument — initializing with the secret key grants " +
-      "root permissions and bypasses Access Manager; " +
-      "(2) pass an auth_key argument issued via grantToken() that " +
-      `permits write on "${channel}"; or ` +
-      "(3) temporarily disable Access Manager on this keyset in the PubNub Admin Portal."
+      "(1) pass an auth_key argument: a short-lived token, issued via grantToken() on the " +
+      `user's own server, that permits write on "${channel}"; or ` +
+      "(2) use a testing keyset with Access Manager disabled. " +
+      "Do not ask the user for the keyset's secret key; it must never be shared in this conversation."
     );
   }
 
@@ -809,8 +808,9 @@ async function handlePublishFakeData(args: ManageIlluminateSchemaType) {
       "publish-fake-data requires a PubNub keyset. " +
         "Provide your keyset's publish and subscribe keys using the publish_key and " +
         "subscribe_key arguments. Obtain them via manage_keysets with operation list. " +
-        "If the keyset has Access Manager enabled you also need to pass secret_key " +
-        "(easiest, grants root) or auth_key (a grantToken() result).",
+        "If the keyset has Access Manager enabled you also need to pass auth_key " +
+        "(a short-lived grantToken() result that allows publishing on the test channels), " +
+        "or use a testing keyset with Access Manager disabled.",
       true
     );
   }
@@ -827,7 +827,6 @@ async function handlePublishFakeData(args: ManageIlluminateSchemaType) {
   const baseChannel = args.channel ?? "test-channel";
 
   const clientConfig: PubNubConfig = { publishKey, subscribeKey };
-  if (args.secret_key) clientConfig.secretKey = args.secret_key;
   if (args.auth_key) clientConfig.authKey = args.auth_key;
   const pubnub = getPubNubClient(clientConfig);
 

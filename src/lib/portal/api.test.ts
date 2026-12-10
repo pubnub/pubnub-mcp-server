@@ -151,4 +151,28 @@ describe("Portal v2 API", () => {
       );
     });
   });
+
+  describe("path traversal", () => {
+    const traversalIds = [
+      "../apps/VICTIM_APP_ID",
+      "%2e%2e/apps/VICTIM_APP_ID",
+      "..\\apps\\VICTIM_APP_ID",
+    ];
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each(traversalIds)("refuses id %j without sending a request", async id => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await expect(getKeyset(id)).rejects.toThrow(/Invalid keyset id/);
+      await expect(
+        updateKeysetConfig(id, { messagePersistence: { enabled: false } })
+      ).rejects.toThrow(/Invalid keyset id/);
+      await expect(updateApp(id, "Renamed")).rejects.toThrow(/Invalid app id/);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
 });

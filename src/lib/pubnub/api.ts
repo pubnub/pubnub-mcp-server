@@ -13,16 +13,15 @@ const log = createLogger("pubnub:api");
 type Message = PubNub.Subscription.Message;
 
 export function getPubNubClient(config: PubNubConfig): PubNub {
-  const { publishKey, subscribeKey, secretKey, authKey } = config;
+  const { publishKey, subscribeKey, authKey } = config;
   // PubNub SDK rejects undefined fields under exactOptionalPropertyTypes; build
-  // the config and only attach optional auth credentials when present.
+  // the config and only attach the optional auth key when present.
   const pnConfig: PubNub.PubNubConfiguration = {
     publishKey,
     subscribeKey,
     userId: "pubnub-mcp",
     origin: process.env.PUBNUB_ORIGIN || "ps.pndsn.com",
   };
-  if (secretKey) pnConfig.secretKey = secretKey;
   if (authKey) pnConfig.authKey = authKey;
   return new PubNub(pnConfig);
 }

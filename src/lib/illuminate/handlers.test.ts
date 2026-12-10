@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import { manageIlluminateHandler } from "./handlers";
+import { ManageIlluminateSchema } from "./schemas";
 
 vi.mock("./api");
 
@@ -685,7 +686,65 @@ describe("Illuminate Handlers", () => {
       expect(result.isError).toBe(true);
       const parsed = parseResult(result);
       expect(parsed.failures[0].error).toContain("Access Manager");
-      expect(parsed.failures[0].error).toContain("secret_key");
+      expect(parsed.failures[0].error).toContain("auth_key");
+      expect(parsed.failures[0].error).not.toContain("secret_key");
+    });
+
+    it("reports an invalid-key 400 as is, not as Access Manager 403 guidance", async () => {
+      vi.mocked(api.getResource).mockResolvedValue({
+        id: "bo-1",
+        fields: [
+          { id: "f-1", name: "User", jsonPath: "$.message.body.user", jsonFieldType: "TEXT" },
+        ],
+      });
+
+      publishMock.mockRejectedValue({
+        status: {
+          errorData: { service: "Access Manager", status: 400, message: "Invalid Subscribe Key" },
+        },
+      });
+
+      const result = await manageIlluminateHandler({
+        operation: "publish-fake-data",
+        bo_id: "bo-1",
+        publish_key: "pub-c-test",
+        subscribe_key: "sub-c-test",
+        count: 1,
+        scenario: "generic",
+      });
+
+      expect(result.isError).toBe(true);
+      const parsed = parseResult(result);
+      expect(parsed.failures[0].error).toContain("Invalid Subscribe Key");
+      expect(parsed.failures[0].error).not.toContain("auth_key");
+    });
+
+    it("drops a secret_key argument and only forwards auth_key to the PubNub client", async () => {
+      vi.mocked(api.getResource).mockResolvedValue({
+        id: "bo-1",
+        fields: [
+          { id: "f-1", name: "User", jsonPath: "$.message.body.user", jsonFieldType: "TEXT" },
+        ],
+      });
+
+      const args = ManageIlluminateSchema.parse({
+        operation: "publish-fake-data",
+        bo_id: "bo-1",
+        publish_key: "pub-c-test",
+        subscribe_key: "sub-c-test",
+        secret_key: "sec-c-should-not-be-used",
+        auth_key: "grant-token",
+        count: 1,
+      });
+      expect(args).not.toHaveProperty("secret_key");
+
+      await manageIlluminateHandler(args);
+
+      expect(getPubNubClientMock).toHaveBeenCalledWith({
+        publishKey: "pub-c-test",
+        subscribeKey: "sub-c-test",
+        authKey: "grant-token",
+      });
     });
   });
 
@@ -730,6 +789,27 @@ describe("Illuminate Handlers", () => {
 
       expect(result.isError).toBe(true);
       expect(parseResult(result).message).toContain("3 metric decisions");
+    });
+
+    it("refuses a traversal id on delete without sending a request", async () => {
+      const actual = await vi.importActual<typeof api>("./api");
+      vi.mocked(api.deleteResource).mockImplementation(actual.deleteResource);
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      try {
+        const result = await manageIlluminateHandler({
+          resource: "decision",
+          operation: "delete",
+          id: "../../../v2/apps/VICTIM_APP_ID",
+        });
+
+        expect(result.isError).toBe(true);
+        expect(parseResult(result).message).toContain("Invalid id");
+        expect(fetchSpy).not.toHaveBeenCalled();
+      } finally {
+        fetchSpy.mockRestore();
+        vi.mocked(api.deleteResource).mockReset();
+      }
     });
   });
 });
