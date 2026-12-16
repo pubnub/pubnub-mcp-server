@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { flushAnalytics, wrapToolHandler } from "./analytics.js";
+import { dataSyncGuidance } from "./lib/docs/schemas";
 import { createLogger } from "./lib/logger";
 import { prompts } from "./prompts.js";
 import { resources } from "./resources";
@@ -19,6 +20,7 @@ export function createMcpServer(): McpServer {
         2. **Chat apps**: Use "get_chat_sdk_documentation" for chat/messaging features
         3. **Non-chat real-time**: Use "get_sdk_documentation" for IoT, gaming, analytics, pub/sub and for non-chat real-time applications
         4. **Use case guides**: Use "how_to" for conceptual/integration guides
+        5. **Application state**: ${dataSyncGuidance}
       `,
   });
 

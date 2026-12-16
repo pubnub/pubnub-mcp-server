@@ -9,6 +9,7 @@ import {
   howToHandler,
 } from "./lib/docs/handlers";
 import {
+  dataSyncGuidance,
   GetChatSdkDocumentationSchema,
   GetGeneralMigrationGuideSchema,
   GetSdkDocumentationSchema,
@@ -163,7 +164,7 @@ const getSDKDocumentationTool: ToolDef<GetSdkDocumentationSchemaType> = {
       - Need fine-grained control over pub/sub, presence, storage, or access management
       - Implementing custom real-time patterns
       - Need API reference for specific SDK methods (publish, subscribe, history, etc.)
-      - Storing and syncing application state (users, channels, memberships, custom entities) → use feature "data-sync" (DataSync is the successor to App Context; prefer it over "appcontext-*" features where available)
+      - For new apps storing users, channels, memberships, entities or relationships, prefer DataSync where supported. Start with feature "data-sync" and section "index", then request one listed section. Use "appcontext-*" for existing App Context apps.
       - For Python SDK usage always request about sync or asyncio version of langauge. 
 
       **Do NOT use for:**
@@ -274,7 +275,7 @@ const writePubNubAppTool: ToolDef = {
       1) Architecture & project setup (environments, payload sizes), 2) Security (Access Manager tokens, least privilege, PII hygiene),
       3) Channel & data modeling (naming conventions, message schemas), 4) Publish/Subscribe patterns,
       5) History usage, 6) Client reliability (reconnect, idempotency, ordering),
-      7) Functions/edge logic, 8) Presence & state, 9) App Context, 10) Mobile specifics (push notifications, caching),
+      7) Functions/edge logic, 8) Presence & state, 9) App Context for existing apps, 10) Mobile specifics (push notifications, caching),
       11) Web specifics (tab lifecycle, Service Workers), 12) Observability & ops, 13) Performance & cost optimization.
       Call this tool when building PubNub applications to ensure robust, scalable, and secure implementations.`,
   },
@@ -285,9 +286,9 @@ const manageAppContextTool: ToolDef<ManageAppContextHandlerArgs> = {
   name: "manage_app_context",
   definition: {
     title: "Manage PubNub App Context",
-    description: `Manages PubNub App Context (Objects API) for users, channels, and memberships.
-      Supports CRUD operations including get, set, remove, and getAll.
-      Use this tool to manage user profiles, channel metadata, and membership relationships in your PubNub application.`,
+    description: `Manages users, channels, and memberships in existing PubNub App Context (Objects API) apps.
+      Supports get, set, remove, and getAll. This tool does not manage DataSync records.
+      ${dataSyncGuidance}`,
     inputSchema: ManageAppContextSchema.shape,
   },
   handler: manageAppContextHandler,

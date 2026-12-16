@@ -259,6 +259,8 @@ This PubNub MCP server provides a comprehensive set of tools, resources, and pro
 - **`get_sdk_migration_guide`** - Get SDK version migration guides
 - **`get_general_migration_guide`** - Get general platform migration guides
 
+For new apps, prefer DataSync over App Context for users, channels, memberships, entities, and relationships where the SDK supports it. Start with `get_sdk_documentation` using `{"language":"javascript","feature":"data-sync","section":"index"}`. This returns the introduction and a `sections` list. Repeat the call with a listed heading, such as `"section":"Get user"`, to fetch just that section and its examples. Headings vary by SDK. Omit `section` to get the full document.
+
 #### App & Keyset Management
 
 - **`manage_apps`** - Manage PubNub apps (list, create, update)
@@ -271,7 +273,7 @@ This PubNub MCP server provides a comprehensive set of tools, resources, and pro
 - **`subscribe_and_receive_pubnub_messages`** - Subscribe to channels and receive real-time messages with configurable timeout and message limits
 - **`get_pubnub_messages`** - Fetch historical messages from one or more PubNub channels
 - **`get_pubnub_presence`** - Get presence data using HereNow (channel occupancy) or WhereNow (user's channels)
-- **`manage_app_context`** - Manage PubNub App Context (Objects API) for users, channels, and memberships with full CRUD operations
+- **`manage_app_context`** - Manage users, channels, and memberships in existing App Context (Objects API) apps. This tool does not manage DataSync records.
 
 #### Illuminate Analytics & Automation
 
@@ -290,7 +292,7 @@ This PubNub MCP server provides a comprehensive set of tools, resources, and pro
 #### Healthcare & HIPAA Compliance
 
 - **`hipaa-chat-short`** - Quick prompt to create HIPAA compliant chat applications
-- **`hipaa-chat-long`** - Detailed prompt for HIPAA compliant chat with Pub/Sub, Presence, and App Context
+- **`hipaa-chat-long`** - Detailed prompt for HIPAA compliant chat with Pub/Sub, Presence, and DataSync where supported
 
 #### React Development
 
@@ -334,7 +336,7 @@ This PubNub MCP server provides a comprehensive set of tools, resources, and pro
 
 **Supported languages**: asyncio, c-core, c-sharp, dart, freertos, go, java, javascript, kotlin, mbed, objective-c, php, posix-c, posix-cpp, python, ruby, rust, swift, unity, unreal, windows-c, windows-cpp
 
-**Supported features**: access-manager, access-manager-v2, channel-groups, configuration, encryption, files, message-actions, misc, mobile-push, objects, presence, publish-and-subscribe, storage-and-playback
+**Supported features** vary by SDK. See the `feature` description in `get_sdk_documentation` for the per-language list. Resources such as `pubnub-docs://sdk/javascript/data-sync` return the full document.
 
 - **`pubnub_chat_sdk_docs`** - Access PubNub Chat SDK documentation via URI scheme: `pubnub-docs://chat-sdk/{language}/{feature}`
 

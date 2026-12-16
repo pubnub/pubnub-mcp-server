@@ -52,6 +52,18 @@ describe("Tools", () => {
   });
 
   describe("Tool Registration", () => {
+    it("directs new apps from App Context to focused DataSync docs", async () => {
+      const { tools } = await getClient().listTools();
+      const appContext = tools.find(tool => tool.name === "manage_app_context");
+      const docs = tools.find(tool => tool.name === "get_sdk_documentation");
+
+      expect(getClient().getInstructions()).toContain("DataSync");
+      expect(appContext?.description).toContain("get_sdk_documentation");
+      expect(appContext?.description).toContain("data-sync");
+      expect(docs?.inputSchema.properties?.section).toMatchObject({ type: "string" });
+      expect(docs?.inputSchema.required).not.toContain("section");
+    });
+
     it("should have all expected tools registered", async () => {
       const { tools } = await getClient().listTools();
       const MCPToolsNames = tools.map(tool => tool.name);
