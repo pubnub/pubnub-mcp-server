@@ -32,7 +32,7 @@ const hipaaChatLong = {
       "Example of how to prompt PubNub MCP to create a HIPAA compliant chat application - long version",
   },
   handler: generateHandler(
-    "Act as a senior software engineer and use PubNub MCP server to create a chat application for healthcare that is HIPAA compliant, with Pub/Sub messaging for real-time chat, Presence for patient/doctor availability, and App Context for roles."
+    "Act as a senior software engineer and use PubNub MCP server to create a chat application for healthcare that is HIPAA compliant, with Pub/Sub messaging for real-time chat and Presence for patient/doctor availability. Prefer DataSync for roles where the SDK supports it."
   ),
 };
 
@@ -56,7 +56,7 @@ const reactAppLong = {
       "Example of how to scaffold a React application with PubNub Pub/Sub and Presence - long version",
   },
   handler: generateHandler(
-    "Act as a frontend developer and use PubNub MCP server to scaffo ld a React app with Pub/Sub messaging for real-time updates, Presence to show when users are online or typing, and App Context to handle user metadata. Include sample React components for subscribing to a channel, publishing messages, and displaying presence indicators for active participants."
+    "Act as a frontend developer and use PubNub MCP server to scaffold a React app with Pub/Sub messaging for real-time updates, Presence to show when users are online or typing, and DataSync to handle user metadata. Include sample React components for subscribing to a channel, publishing messages, and displaying presence indicators for active participants."
   ),
 };
 
@@ -80,7 +80,7 @@ const gamelobbyLong = {
       "Example of how to build a multiplayer game lobby with chat and presence - long version",
   },
   handler: generateHandler(
-    "As a game developer, use PubNub MCP server to build a multiplayer game lobby that supports real-time chat using Pub/Sub, Presence for tracking when players come online or leave, and App Context for managing team assignments (e.g., red vs. blue team)."
+    "As a game developer, use PubNub MCP server to build a multiplayer game lobby that supports real-time chat using Pub/Sub and Presence for tracking when players come online or leave. Prefer DataSync for team assignments (e.g., red vs. blue team) where the SDK supports it."
   ),
 };
 

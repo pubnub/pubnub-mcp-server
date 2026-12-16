@@ -23,6 +23,81 @@ describe("Docs Handlers", () => {
   });
 
   describe("getSDKDocumentationHandler", () => {
+    const dataSync = { language: "javascript", feature: "data-sync" } as const;
+    const intro = "# DataSync\n\nSDK setup";
+    const getUser = "## Get user\n### Examples\n```js\n## Not a heading\n```\nMore details";
+    const docs = {
+      content: `${intro}\n\n${getUser}\n\n## Get all users\n${"Large example".repeat(5000)}`,
+      metadata: { title: "DataSync", source_url: "https://example.org", updated_at: "2026-01-01" },
+    };
+
+    it("returns the DataSync introduction and section names without the long examples", async () => {
+      overrideDocsResponse("get", "/sdk", docs);
+      const result = await getSDKDocumentationHandler({ ...dataSync, section: "index" });
+
+      expect(JSON.parse(result.content[0]?.text ?? "{}")).toEqual({
+        content: intro,
+        metadata: docs.metadata,
+        sections: ["Get user", "Get all users"],
+      });
+    });
+
+    it("selects an exact DataSync heading with its subsections and fenced examples", async () => {
+      overrideDocsResponse("get", "/sdk", docs);
+      const result = await getSDKDocumentationHandler({ ...dataSync, section: "get user" });
+
+      expect(JSON.parse(result.content[0]?.text ?? "{}")).toEqual({
+        content: getUser,
+        metadata: docs.metadata,
+      });
+    });
+
+    it("returns a recovery hint instead of the full document for an unknown section", async () => {
+      overrideDocsResponse("get", "/sdk", docs);
+      const result = await getSDKDocumentationHandler({ ...dataSync, section: "Get" });
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain("index");
+      expect(result.content[0]?.text).not.toContain("Large example");
+    });
+
+    it("keeps the full DataSync document for existing tool and resource calls", async () => {
+      overrideDocsResponse("get", "/sdk", docs);
+      const result = await getSDKDocumentationHandler(dataSync);
+      const uri = new URL("pubnub-docs://sdk/javascript/data-sync");
+      const resource = await getSDKDocumentationResourceHandler(uri, dataSync);
+
+      expect(result.content[0]?.text).toBe(JSON.stringify(docs, null, 2));
+      expect(resource.contents[0]?.text).toBe(result.content[0]?.text);
+    });
+
+    it("suggests the index on legacy docs only when the SDK has DataSync", async () => {
+      const legacy = { content: "App Context", hint: "Original hint" };
+      overrideDocsResponse("get", "/sdk", legacy);
+      const supported = await getSDKDocumentationHandler({
+        language: "javascript",
+        feature: "appcontext-user",
+      });
+      const { content, hint } = JSON.parse(supported.content[0]?.text ?? "{}");
+      expect(content).toBe(legacy.content);
+      expect(hint).toContain('feature "data-sync" and section "index"');
+      expect(hint).toContain(legacy.hint);
+
+      const unsupported = await getSDKDocumentationHandler({
+        language: "ruby",
+        feature: "appcontext-user",
+      });
+      expect(JSON.parse(unsupported.content[0]?.text ?? "{}")).toEqual(legacy);
+    });
+
+    it("does not return a large unstructured document for an index request", async () => {
+      overrideDocsResponse("get", "/sdk", { content: "No headings".repeat(5000) });
+      const result = await getSDKDocumentationHandler({ ...dataSync, section: "index" });
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain("Omit section");
+    });
+
     it("should get SDK documentation successfully", async () => {
       const args = { language: "javascript" as const, feature: "publish" as const };
       const result = await getSDKDocumentationHandler(args);
@@ -302,6 +377,17 @@ describe("Docs Handlers", () => {
   });
 
   describe("getBestPracticesHandler", () => {
+    it("points new apps to DataSync without rewriting the best practices guide", async () => {
+      const content = "Use App Context for user metadata.";
+      overrideDocsResponse("get", "/best-practice", { content });
+      const result = await getBestPracticesHandler();
+      const guide = JSON.parse(result.content[0]?.text ?? "{}");
+
+      expect(guide.content).toBe(content);
+      expect(guide.hint).toContain("get_sdk_documentation");
+      expect(guide.hint).toContain("data-sync");
+    });
+
     it("should get best practices documentation successfully", async () => {
       const result = await getBestPracticesHandler();
 

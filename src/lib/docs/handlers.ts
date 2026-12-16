@@ -64,7 +64,7 @@ export const getChatSDKDocumentationResourceHandler =
 
 export async function getSDKDocumentationHandler(args: GetSdkDocumentationSchemaType) {
   try {
-    const result = await getSdkDocumentation(args.language, args.feature);
+    const result = await getSdkDocumentation(args.language, args.feature, args.section);
     return createResponse(JSON.stringify(result, null, 2));
   } catch (e) {
     log.error(

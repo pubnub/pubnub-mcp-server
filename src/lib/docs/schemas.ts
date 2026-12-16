@@ -644,8 +644,26 @@ export const GetChatSdkDocumentationSchema = chatSdkSchemas.baseSchema;
 export const GetChatSdkDocumentationSchemaRefined = chatSdkSchemas.refinedSchema;
 
 const sdkSchemas = createLanguageFeatureSchemas(sdkLanguageToFeatures);
-export const GetSdkDocumentationSchema = sdkSchemas.baseSchema;
-export const GetSdkDocumentationSchemaRefined = sdkSchemas.refinedSchema;
+export const dataSyncGuidance =
+  'For new apps, prefer DataSync over App Context where supported. Start with get_sdk_documentation using feature "data-sync" and section "index".';
+
+const sdkSection = {
+  section: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      'For "data-sync" only: use "index" for the introduction and available sections, then pass one returned heading. Omit for the full document.'
+    ),
+};
+export const GetSdkDocumentationSchema = sdkSchemas.baseSchema.extend(sdkSection);
+export const GetSdkDocumentationSchemaRefined = sdkSchemas.refinedSchema
+  .safeExtend(sdkSection)
+  .refine(args => args.section === undefined || args.feature === "data-sync", {
+    path: ["section"],
+    message: 'The section parameter is only available for feature "data-sync".',
+  });
 
 export const howToSlugs = [
   "7-chat-sdk-features-developers-will-love",

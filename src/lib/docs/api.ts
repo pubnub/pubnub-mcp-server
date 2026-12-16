@@ -1,12 +1,14 @@
 import type { z } from "zod";
 import { createLogger } from "../logger";
 import {
+  dataSyncGuidance,
   GetBestPracticesSchema,
   GetChatSdkDocumentationSchemaRefined,
   GetGeneralMigrationGuideSchemaRefined,
   GetSdkDocumentationSchemaRefined,
   GetSdkMigrationGuideSchemaRefined,
   HowToSchema,
+  sdkLanguageToFeatures,
 } from "./schemas";
 import type {
   DocumentationApiResponse,
@@ -72,9 +74,50 @@ const sdkLanguageApiAliases: Partial<Record<GetSdkDocumentationSchemaType["langu
   "python-asyncio": "asyncio",
 };
 
+function withDataSyncHint({ hint, ...docs }: DocumentationApiResponse) {
+  return { hint: [dataSyncGuidance, hint].filter(Boolean).join("\n"), ...docs };
+}
+
+function selectDataSyncSection(docs: DocumentationApiResponse, section: string) {
+  const headings: { title: string; start: number }[] = [];
+  let fence: string | undefined;
+  for (const match of docs.content.matchAll(/^ {0,3}(`{3,}|~{3,}|##[ \t]+)(.*)$/gm)) {
+    const [, marker, text] = match;
+    if (fence) {
+      if (marker?.startsWith(fence) && !text?.trim()) fence = undefined;
+    } else if (marker?.startsWith("##")) {
+      if (text?.trim()) headings.push({ title: text.trim(), start: match.index });
+    } else {
+      fence = marker;
+    }
+  }
+
+  const first = headings[0];
+  if (!first) {
+    throw new Error("No DataSync sections found. Omit section to read the full document.");
+  }
+  const name = section.trim().toLowerCase();
+  if (name === "index") {
+    return {
+      ...docs,
+      content: docs.content.slice(0, first.start).trimEnd(),
+      sections: headings.map(heading => heading.title),
+    };
+  }
+
+  const index = headings.findIndex(heading => heading.title.toLowerCase() === name);
+  const heading = headings[index];
+  if (!heading) {
+    throw new Error('Unknown DataSync section. Use section "index" to list available headings.');
+  }
+  const content = docs.content.slice(heading.start, headings[index + 1]?.start).trimEnd();
+  return { ...docs, content };
+}
+
 export async function getSdkDocumentation(
   language: GetSdkDocumentationSchemaType["language"],
-  feature: GetSdkDocumentationSchemaType["feature"]
+  feature: GetSdkDocumentationSchemaType["feature"],
+  section?: string
 ) {
   const apiLanguage = sdkLanguageApiAliases[language] ?? language;
   const path = `/sdk?feature=${feature}&language=${apiLanguage}`;
@@ -85,8 +128,16 @@ export async function getSdkDocumentation(
     args: {
       language,
       feature,
+      section,
     },
   });
+
+  if (section !== undefined) return selectDataSyncSection(response, section);
+
+  const features: readonly string[] = sdkLanguageToFeatures[language];
+  if (feature.startsWith("appcontext-") && features.includes("data-sync")) {
+    return withDataSyncHint(response);
+  }
 
   const hint = pythonEcosystemHints[language];
   if (hint) {
@@ -127,11 +178,14 @@ export async function getHowTo(slug: HowToSchemaType["slug"]) {
 export async function getBestPractices() {
   const path = "/best-practice";
 
-  return await makeDocsRequest<GetBestPracticesSchemaType>({
+  const docs = await makeDocsRequest<GetBestPracticesSchemaType>({
     path,
     schema: GetBestPracticesSchema,
     args: {},
   });
+  return docs.content.includes("App Context") && !docs.content.includes("DataSync")
+    ? withDataSyncHint(docs)
+    : docs;
 }
 
 export async function getSdkMigrationGuide(

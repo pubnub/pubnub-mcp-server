@@ -52,6 +52,15 @@ describe("Docs Schemas", () => {
       });
       expect(result.success).toBe(false);
     });
+
+    it("rejects a DataSync section on other features", () => {
+      const result = GetSdkDocumentationSchemaRefined.safeParse({
+        language: "javascript",
+        feature: "appcontext-user",
+        section: "index",
+      });
+      expect(result.success).toBe(false);
+    });
   });
 
   describe("describeFeaturesByLanguage", () => {
