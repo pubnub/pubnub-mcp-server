@@ -57,7 +57,14 @@ async function makeDocsRequest<T>({
     throw new Error(`Failed to fetch SDK documentation: ${response.status} ${response.statusText}`);
   }
 
-  return (await response.json()) as DocumentationApiResponse;
+  const docs = (await response.json()) as DocumentationApiResponse;
+  if (path.startsWith("/sdk?")) {
+    docs.content = docs.content.replace(
+      /^(# [^\r\n]+\r?\n\r?\nPubNub [^,\r\n]+ SDK), use the latest version: (v?\d+\.\d+\.\d+)(?=\r?\n|$)/,
+      "$1 example version: $2. For an existing project, check the installed version. For the latest release, check the package registry."
+    );
+  }
+  return docs;
 }
 
 const pythonEcosystemHints: Partial<Record<GetSdkDocumentationSchemaType["language"], string>> = {

@@ -40,6 +40,50 @@ describe("Docs API", () => {
       expect(result).toEqual(mockSdkDocumentation);
     });
 
+    const versionClaim = "PubNub JavaScript SDK, use the latest version: 13.1.3";
+    const heading = "# Configuration API for JavaScript SDK";
+
+    it.each([
+      ["ruby", "Ruby", "6.2.0", "\n"],
+      ["go", "Go", "v10.2.0", "\r\n"],
+      ["swift", "Swift", "11.1.0", "\n"],
+      ["javascript", "JavaScript", "13.1.3", "\n"],
+    ] as const)("labels the %s SDK pin as an example", async (language, sdk, version, newline) => {
+      const claim = `PubNub ${sdk} SDK, use the latest version: ${version}`;
+      const install = `Install version ${version}`;
+      const body = ["Install:", "", "```bash", install, "```", "", claim].join(newline);
+      const separator = newline.repeat(2);
+      const docs = {
+        ...mockSdkDocumentation,
+        hint: "Existing hint",
+        content: [`# Configuration API for ${sdk} SDK`, claim, body].join(separator),
+      };
+      overrideDocsResponse("get", "/sdk", docs);
+
+      const result = await getSdkDocumentation(language, "configuration");
+
+      const header = result.content.split(separator)[1];
+      expect(header).toContain(`example version: ${version}`);
+      expect(header).toContain("package registry");
+      expect(header).not.toContain("use the latest version");
+      expect(result).toEqual({
+        ...docs,
+        content: [`# Configuration API for ${sdk} SDK`, header, body].join(separator),
+      });
+    });
+
+    it.each([
+      ["javascript", `${heading}\n\n\`\`\`text\n${versionClaim}\n\`\`\``],
+      ["javascript", `${heading}\n\n${versionClaim}-beta.1`],
+      ["javascript", `${heading}\n\nPubNub JavaScript SDK, example version: 13.1.3`],
+      ["java", `${heading}\n\nAn unrelated note\n${versionClaim}`],
+    ] as const)("preserves unrelated %s documentation: %s", async (language, content) => {
+      const docs = { ...mockSdkDocumentation, content };
+      overrideDocsResponse("get", "/sdk", docs);
+
+      expect(await getSdkDocumentation(language, "configuration")).toEqual(docs);
+    });
+
     it("should include sync python hint when language is `python-sync`", async () => {
       const result = await getSdkDocumentation("python-sync", "configuration");
 
