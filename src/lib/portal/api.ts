@@ -116,6 +116,11 @@ export async function listApps(): Promise<AppListResult> {
   total = response.total;
 
   while (apps.length < total) {
+    if (response.apps.length === 0) {
+      throw new Error(
+        `Cannot list apps: page ${page} was empty (${apps.length}/${total} received). Retry the request.`
+      );
+    }
     page++;
     response = await makeRequest<AppsResponse>(`/v2/apps?page=${page}&limit=${limit}`, {
       method: "GET",
@@ -177,6 +182,11 @@ export async function listKeysets(appId?: string): Promise<Keyset[]> {
   total = response.total;
 
   while (keysets.length < total) {
+    if (response.keysets.length === 0) {
+      throw new Error(
+        `Cannot list keysets: page ${page} was empty (${keysets.length}/${total} received). Retry the request.`
+      );
+    }
     page++;
     response = await makeRequest<KeysetsResponse>(`/v2/keysets?page=${page}&limit=${limit}`, {
       method: "GET",
